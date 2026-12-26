@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Formulir Permintaan Tiket</title>
+
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%231D4ED8%22/><text x=%2250%22 y=%2268%22 font-size=%2260%22 text-anchor=%22middle%22 fill=%22white%22>⊞</text></svg>" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { blue: '#1D4ED8', lightBlue: '#EFF6FF', red: '#DC2626', orange: '#EA580C', yellow: '#D97706', green: '#16A34A' }
+          },
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body class="min-h-screen">
+
+  <!-- ================= LOGIN PIN ================= -->
+  <div id="loginOverlay" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-xl bg-blue-700 flex items-center justify-center text-white shadow-md">
+          <i data-lucide="ticket" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h2 class="text-xl font-bold text-slate-900">Masuk Petugas</h2>
+          <p class="text-sm text-slate-500">Masukkan PIN Pengguna untuk melanjutkan</p>
+        </div>
+      </div>
+
+      <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 text-xs text-blue-800 flex items-center justify-between">
+        <span><strong>PIN Admin:</strong> <code class="bg-white px-1.5 py-0.5 rounded border font-bold">9999</code></span>
+        <span class="text-blue-600">Admin Utama</span>
+      </div>
+
+      <form id="pinForm" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">PIN Pengguna (4–6 Digit)</label>
+          <input type="password" id="pinInput" maxlength="6" placeholder="••••" required
+            class="w-full text-center text-2xl tracking-[0.5em] font-bold py-3 px-4 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+        <p id="pinError" class="text-xs text-red-600 hidden text-center font-medium">PIN salah! Gunakan PIN Admin: 9999</p>
+        <button type="submit" class="w-full bg-blue-700 hover:bg-blue-800 text-white font-semibold py-3 rounded-xl shadow transition">
+          Masuk ke Dasbor
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= KONTEN UTAMA ================= -->
+  <div id="appContainer" class="hidden max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-20 lg:pb-12">
+
+    <!-- TOP BAR -->
+    <div class="flex items-center justify-between mb-2 sm:mb-3 text-xs">
+      <nav class="flex items-center gap-2 text-slate-500 overflow-x-auto whitespace-nowrap">
+        <span class="desktop-only hover:text-slate-800">Operasi Dukungan</span>
+        <i data-lucide="chevron-right" class="desktop-only w-3.5 h-3.5"></i>
+        <span class="desktop-only hover:text-slate-800">Manajemen Tiket</span>
+        <i data-lucide="chevron-right" class="desktop-only w-3.5 h-3.5"></i>
+        <span class="font-semibold text-blue-700">Formulir Permintaan Tiket</span>
+      </nav>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button type="button" id="userInitialDesktop" onclick="bukaMenuUser()"
+          title="Menu pengguna" aria-haspopup="true" aria-expanded="false"
+          class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200 flex items-center justify-center hover:bg-indigo-200 transition">
+          AU
+        </button>
+        <button onclick="logout()" class="desktop-only text-slate-500 hover:text-red-600 font-medium flex items-center gap-1 text-xs">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar
+        </button>
+      </div>
+    </div>
+
+    <!-- ================= HEADER ================= -->
+    <header class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-2 sm:gap-4 mb-3 sm:mb-6">
+      <div class="flex items-center gap-2.5 sm:gap-4 shrink-0">
+        <div class="w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-md">
+          <span class="text-base sm:text-xl font-extrabold tracking-tight">IT</span>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight leading-none">HelpDesk</h1>
+          <p class="text-[10px] sm:text-xs text-slate-500 mt-0.5 sm:mt-1">Sistem Manajemen Tiket &amp; Dukungan TI</p>
+        </div>
+      </div>
+
+      <!-- Kontrol desktop -->
+      <div class="desktop-only hidden lg:flex flex-col items-stretch lg:items-end gap-3">
+        <div class="flex items-center gap-3 overflow-x-auto whitespace-nowrap pb-1 -mx-1 px-1">
+          <div class="card px-3 py-2 flex items-center gap-2 shrink-0">
+            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+              <i data-lucide="layers" class="w-4 h-4"></i>
+            </div>
+            <div class="leading-tight">
+              <label class="block text-[10px] text-slate-500 leading-none mb-0.5">Kategori Permintaan</label>
+              <select id="filterKategori" onchange="renderAntrean()"
+                class="text-xs font-bold text-slate-800 bg-transparent focus:outline-none cursor-pointer pr-3">
+                <option value="">Semua Kategori</option>
+                <option value="Dukungan TI">Dukungan TI</option>
+                <option value="Keuangan">Keuangan</option>
+                <option value="Fasilitas">Fasilitas</option>
+                <option value="SDM">SDM</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card px-3 py-2 flex items-center gap-2 shrink-0">
+            <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center shrink-0">
+              <i data-lucide="inbox" class="w-4 h-4"></i>
+            </div>
+            <div class="leading-tight">
+              <label class="block text-[10px] text-slate-500 leading-none mb-0.5">Antrean</label>
+              <select id="filterAntrean" onchange="renderAntrean()"
+                class="text-xs font-bold text-slate-800 bg-transparent focus:outline-none cursor-pointer pr-3">
+                <option value="">Semua Tiket</option>
+                <option value="Terbuka">Permintaan Terbuka</option>
+                <option value="Sedang Diproses">Sedang Diproses</option>
+                <option value="Selesai">Selesai</option>
+                <option value="Ditutup">Ditutup</option>
+                <option value="saya">Ditugaskan ke Saya</option>                
+              </select>
+            </div>
+          </div>
+
+          <button onclick="bukaModalTiketBaru()"
+            class="bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-sm transition shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span class="whitespace-nowrap">Tiket Baru</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-5">
+
+      <div class="lg:col-span-8 space-y-3 sm:space-y-5">
+
+        <!-- MENU ADMIN DESKTOP (hanya admin/manajer) -->
+        <div class="desktop-only hidden admin-tabs-wrap admin-area" id="adminTabsBar">
+          <button onclick="bukaPanelAdmin('pengguna')" id="tabBtnPengguna" class="admin-tab admin-tab-active">
+            <i data-lucide="users" class="w-3.5 h-3.5"></i><span>Manajemen Pengguna</span>
+          </button>
+          <button onclick="bukaPanelAdmin('tiket')" id="tabBtnTiket" class="admin-tab">
+            <i data-lucide="ticket" class="w-3.5 h-3.5"></i><span>Manajemen Tiket</span>
+          </button>
+          <button onclick="bukaPanelAdmin('beban')" id="tabBtnBeban" class="admin-tab">
+            <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i><span>Distribusi Beban</span>
+          </button>
+          <button onclick="bukaPanelAdmin('laporan')" id="tabBtnLaporan" class="admin-tab">
+            <i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>Laporan &amp; Riwayat</span>
+          </button>
+          <button onclick="bukaPanelAdmin('pengaturan')" id="tabBtnPengaturan" class="admin-tab">
+            <i data-lucide="settings" class="w-3.5 h-3.5"></i><span>Pengaturan</span>
+            <span class="admin-tab-beta">Beta</span>
+          </button>
+        </div>
+
+        <!-- PANEL ADMIN INLINE (hanya admin/manajer) -->
+        <div id="adminPanel" class="hidden">
+          <div class="card overflow-hidden">
+            <div class="p-3 sm:p-5 border-b border-slate-200 flex items-start justify-between gap-3">
+              <div class="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
+                <div id="adminPanelIcon" class="w-8 h-8 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0">
+                  <i data-lucide="shield-check" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <h2 id="adminPanelTitle" class="text-sm sm:text-lg font-extrabold text-slate-900 leading-tight">Manajemen Tiket</h2>
+                  <p id="adminPanelSubtitle" class="text-[10px] sm:text-xs text-slate-500 mt-0.5 leading-snug">Lihat semua tiket, filter status, dan pantau penugasan.</p>
+                </div>
+              </div>
+              <button onclick="tutupPanelAdmin()" class="text-slate-400 hover:text-slate-700 p-1.5 sm:p-2 shrink-0" aria-label="Tutup panel">
+                <i data-lucide="x" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+              </button>
+            </div>
+
+            <div id="adminPanelTabs" class="px-3 sm:px-5 pt-3 sm:pt-4 flex flex-wrap gap-1.5 sm:gap-2 border-b border-slate-100 pb-2.5 sm:pb-3">
+              <button onclick="gantiTabPanel('pengguna')" id="pTabPengguna" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-indigo-600 text-white">Pengguna</button>
+              <button onclick="gantiTabPanel('tiket')" id="pTabTiket" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Tiket</button>
+              <button onclick="gantiTabPanel('beban')" id="pTabBeban" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Beban</button>
+              <button onclick="gantiTabPanel('laporan')" id="pTabLaporan" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Laporan</button>
+              <button onclick="gantiTabPanel('pengaturan')" id="pTabPengaturan" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Pengaturan</button>
+            </div>
+
+            <div id="adminPanelContent" class="p-3 sm:p-5"></div>
+          </div>
+        </div>
+
+        <!-- ANTREAN TIKET -->
+        <section class="card overflow-hidden">
+          <div class="p-3 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3">
+            <div class="flex items-start gap-2.5 sm:gap-3">
+              <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="list-ordered" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h2 class="text-sm sm:text-base font-bold text-slate-900">Antrean Tiket</h2>
+                  <span id="openTicketCountBadge" class="text-[10px] sm:text-xs font-semibold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">0 Tiket Terbuka</span>
+                </div>
+                <p class="text-[10px] sm:text-xs text-slate-500 mt-0.5">Tiket diurutkan berdasarkan status dan prioritas.</p>
+              </div>
+            </div>
+            <div class="desktop-only hidden sm:flex items-center gap-2">
+              <div class="relative flex-1 sm:w-56">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="searchInput" oninput="renderAntrean()" type="text" placeholder="Cari tiket atau pemohon..."
+                  class="w-full pl-9 pr-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+            </div>
+          </div>
+
+          <!-- SHORTCUT MOBILE: search, filter, menu admin (khusus admin) -->
+          <div class="mobile-only m-toolbar">
+            <button type="button" class="m-tool-btn" onclick="toggleCariMobile()" aria-label="Cari">
+              <i data-lucide="search"></i>
+            </button>
+            <button type="button" class="m-tool-btn" onclick="toggleFilterMobile()" aria-label="Filter">
+              <i data-lucide="filter"></i>
+            </button>
+            <button type="button" class="m-tool-btn m-tool-admin" onclick="bukaPanelAdmin('beban')">
+              <i data-lucide="bar-chart-2"></i><span>Beban</span>
+            </button>
+            <button type="button" class="m-tool-btn m-tool-admin" onclick="bukaPanelAdmin('laporan')">
+              <i data-lucide="file-text"></i><span>Laporan</span>
+            </button>
+            <button type="button" class="m-tool-btn m-tool-admin" onclick="bukaPanelAdmin('pengguna')">
+              <i data-lucide="users"></i><span>Pengguna</span>
+            </button>
+          </div>
+
+          <!-- Kolom cari mobile -->
+          <div class="mobile-only m-cari-wrap hidden" id="mCariWrap">
+            <div class="m-search-box">
+              <i data-lucide="search"></i>
+              <input id="mSearchInput" type="text" placeholder="Cari tiket atau pemohon..." oninput="sinkronCariMobile(this.value)" />
+            </div>
+          </div>
+
+          <!-- Filter cepat mobile -->
+          <div class="mobile-only m-filter-wrap hidden" id="mFilterWrap">
+            <div class="m-filter-row">
+              <select id="mFilterKategori" onchange="sinkronFilterMobile()" class="m-select">
+                <option value="">Semua Kategori</option>
+                <option value="Dukungan TI">Dukungan TI</option>
+                <option value="Keuangan">Keuangan</option>
+                <option value="Fasilitas">Fasilitas</option>
+                <option value="SDM">SDM</option>
+              </select>
+              <select id="mFilterAntrean" onchange="sinkronFilterMobile()" class="m-select">
+                <option value="">Semua Status</option>
+                <option value="Terbuka">Terbuka</option>
+                <option value="Sedang Diproses">Diproses</option>
+                <option value="Selesai">Selesai</option>
+                <option value="Ditutup">Ditutup</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Chip status cepat -->
+<div class="mobile-only m-chips m-chips-inline" id="mStatusChips">
+  <button type="button" class="m-chip is-active" data-status="" onclick="mSetStatus('')">Semua <span id="chipSemua">0</span></button>
+  <button type="button" class="m-chip" data-status="Terbuka" onclick="mSetStatus('Terbuka')">Baru <span id="chipBaru">0</span></button>
+  <button type="button" class="m-chip" data-status="Sedang Diproses" onclick="mSetStatus('Sedang Diproses')">Diproses <span id="chipProses">0</span></button>
+  <button type="button" class="m-chip" data-status="Selesai" onclick="mSetStatus('Selesai')">Selesai <span id="chipSelesai">0</span></button>
+  <button type="button" class="m-chip" data-status="Ditutup" onclick="mSetStatus('Ditutup')">Ditutup <span id="chipDitutup">0</span></button>
+</div>
+
+          <div class="desktop-only hidden md:grid grid-cols-12 gap-2 px-5 py-2.5 bg-slate-50/70 border-b border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            <div class="col-span-4">Prioritas &amp; Tiket</div>
+            <div class="col-span-2">Kategori</div>
+            <div class="col-span-2">Dampak / Risiko SLA</div>
+            <div class="col-span-1">Status</div>
+            <div class="col-span-2">Pemohon</div>
+            <div class="col-span-1 text-right">Diperbarui</div>
+          </div>
+
+          <div id="queueList" class="divide-y divide-slate-100"></div>
+        </section>
+
+        <!-- RINGKASAN BAWAH -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-5">
+          <section class="card p-3 sm:p-4 md:col-span-3">
+            <div class="flex items-center justify-between mb-2 sm:mb-3">
+              <h3 class="text-xs sm:text-sm font-bold text-slate-900">Kategori Risk (SLA)</h3>
+              <button disabled class="text-[10px] sm:text-[11px] font-semibold text-slate-400 cursor-not-allowed opacity-60">Lihat Semua</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2" id="slaRiskGrid"></div>
+          </section>
+
+          <section class="card p-3 sm:p-4 md:col-span-5">
+            <div class="flex items-center justify-between mb-2 sm:mb-3">
+              <h3 class="text-xs sm:text-sm font-bold text-slate-900">Distribusi Kategori</h3>
+              <button disabled class="text-[10px] sm:text-[11px] font-semibold text-slate-400 cursor-not-allowed opacity-60">Lihat Laporan</button>
+            </div>
+            <div class="flex items-center gap-3 sm:gap-4">
+              <div class="relative w-24 h-24 sm:w-28 sm:h-28 shrink-0">
+                <canvas id="categoryChart"></canvas>
+                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <span id="totalTicketsChart" class="text-base sm:text-lg font-extrabold text-slate-900">0</span>
+                  <span class="text-[8px] sm:text-[9px] text-slate-500">Total Tiket</span>
+                </div>
+              </div>
+              <div class="flex-1 space-y-1 sm:space-y-1.5 text-[11px] sm:text-xs" id="categoryLegend"></div>
+            </div>
+          </section>
+
+          <section class="card p-3 sm:p-4 md:col-span-4">
+            <div class="flex items-center justify-between mb-2 sm:mb-3">
+              <h3 class="text-xs sm:text-sm font-bold text-slate-900">Aktivitas Terbaru</h3>
+              <button disabled class="text-[10px] sm:text-[11px] font-semibold text-slate-400 cursor-not-allowed opacity-60">Lihat Semua</button>
+            </div>
+            <div id="recentActivityList" class="space-y-2 sm:space-y-3"></div>
+          </section>
+        </div>
+      </div>
+
+      <!-- DETAIL TIKET -->
+      <div class="lg:col-span-4" id="detailSheet">
+        <div id="mDetailBar" class="mobile-only">
+          <button type="button" id="mDetailBack" onclick="tutupDetailMobile()" aria-label="Kembali ke daftar tiket">
+            <i data-lucide="arrow-left"></i>
+          </button>
+          <div>
+            <div class="m-detail-title">Detail Tiket</div>
+            <div class="m-detail-sub">Permintaan terpilih</div>
+          </div>
+        </div>
+
+        <aside class="card p-3 sm:p-5 sticky top-4">
+          <div class="flex items-center justify-between mb-2 sm:mb-3">
+            <h3 class="text-xs sm:text-sm font-bold text-slate-900">Permintaan Terpilih</h3>
+            <span id="selectedStatusBadge" class="text-[10px] sm:text-[11px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-500 border border-slate-200">-</span>
+          </div>
+
+          <div class="flex items-start gap-2.5 sm:gap-3 mb-3 sm:mb-4">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-lg sm:rounded-xl bg-slate-300 text-white flex items-center justify-center shrink-0">
+              <i data-lucide="alert-triangle" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+            </div>
+            <div>
+              <h2 id="selectedTitle" class="text-sm sm:text-base font-extrabold text-slate-900 leading-snug">Belum ada tiket</h2>
+              <p id="selectedCode" class="text-[11px] sm:text-xs text-slate-500 mt-0.5">-</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 sm:gap-4 border-b border-slate-200 text-[11px] sm:text-xs font-semibold mb-3 sm:mb-4 overflow-x-auto">
+            <button id="tabDetail" onclick="gantiTabTiket('detail')" class="pb-2 tab-active whitespace-nowrap">Detail Permintaan</button>
+            <button id="tabAktivitas" onclick="gantiTabTiket('aktivitas')" class="pb-2 text-slate-500 hover:text-slate-700 whitespace-nowrap">Aktivitas</button>
+            <button id="tabLampiran" onclick="gantiTabTiket('lampiran')" class="pb-2 text-slate-500 hover:text-slate-700 whitespace-nowrap">Lampiran <span id="lampiranCount">(0)</span></button>
+            <button id="tabCatatan" onclick="gantiTabTiket('catatan')" class="pb-2 text-slate-500 hover:text-slate-700 whitespace-nowrap">Catatan</button>
+          </div>
+
+          <div id="selectedDetailsContainer" class="space-y-2 sm:space-y-3 text-xs"></div>
+
+          <div id="detailActions" class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5 mt-4 sm:mt-5">
+  <button id="btnUpdateStatus" onclick="perbaruiStatusTerpilih()" disabled class="bg-blue-700 text-white font-semibold text-[11px] sm:text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition opacity-50 cursor-not-allowed">
+    <span id="btnUpdateStatusLabel">Perbarui Status</span>
+    <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+  </button>
+  <button id="btnAssignTicket" onclick="bukaModalAssign()" disabled class="border border-slate-200 text-slate-800 font-semibold text-[11px] sm:text-xs py-2.5 px-3 rounded-xl flex items-center justify-center gap-1.5 transition opacity-50 cursor-not-allowed">
+    <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+    <span id="btnAssignLabel">Tugaskan Petugas TI</span>
+  </button>
+</div>
+<p id="assignInfo" class="text-[10px] text-slate-500 mt-2 text-center"></p>
+        </aside>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAVIGASI BAWAH MOBILE -->
+  <nav id="mobileNav" class="mobile-only" aria-label="Menu utama">
+    <button type="button" data-nav="tiket" class="is-active" aria-current="page" onclick="navMobile('tiket')">
+      <i data-lucide="list-ordered"></i><span>Tiket</span>
+    </button>
+    <button type="button" data-nav="beban" class="m-admin-only" onclick="navMobile('beban')">
+      <i data-lucide="bar-chart-2"></i><span>Beban</span>
+    </button>
+    <button type="button" data-nav="laporan" class="m-admin-only" onclick="navMobile('laporan')">
+      <i data-lucide="file-text"></i><span>Laporan</span>
+    </button>
+    <button type="button" data-nav="lainnya" class="m-admin-only" onclick="navMobile('lainnya')">
+      <i data-lucide="layout-grid"></i><span>Lainnya</span>
+    </button>
+    <button type="button" class="m-user-only" onclick="bukaModalTiketBaru()"><i data-lucide="plus"></i><span>Buat</span></button>
+    <button type="button" class="m-user-only" onclick="logout()"><i data-lucide="log-out"></i><span>Keluar</span></button>
+  </nav>
+
+  <!-- FAB MOBILE -->
+  <button type="button" class="m-fab mobile-only" onclick="bukaModalTiketBaru()">
+    <i data-lucide="plus"></i><span>Tiket Baru</span>
+  </button>
+
+  <!-- MODAL TIKET BARU -->
+<div id="newTicketModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200">
+
+    <!-- Bar mobile -->
+    <div class="mobile-only m-sheet-bar px-4 pt-4">
+      <button type="button" onclick="tutupModalTiketBaru()" aria-label="Kembali"><i data-lucide="arrow-left"></i></button>
+      <div><div class="m-sheet-title">Tiket Baru</div><div class="m-sheet-sub">Formulir permintaan tiket</div></div>
+    </div>
+
+    <!-- Header desktop -->
+    <div class="flex items-center justify-between px-5 sm:px-6 pt-5 pb-3 desktop-only">
+      <h3 class="text-lg font-bold text-slate-900">Buat Tiket Baru</h3>
+      <button onclick="tutupModalTiketBaru()" class="text-slate-400 hover:text-slate-700">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+    </div>
+
+    <!-- PROGRESS BAR (di dalam modal) -->
+    <div id="ntProgressWrap" class="hidden px-4 sm:px-6 pt-2 pb-1">
+      <div class="flex items-center justify-between mb-1.5">
+        <span id="ntProgressLabel" class="text-[11px] sm:text-xs font-semibold text-slate-600">Menyiapkan…</span>
+        <span id="ntProgressPercent" class="text-[11px] sm:text-xs font-bold text-blue-700">0%</span>
+      </div>
+      <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+        <div id="ntProgressBar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width:0%"></div>
+      </div>
+    </div>
+
+      <form id="newTicketForm" class="px-4 sm:px-6 pb-5 sm:pb-6 space-y-4">
+
+        <!-- KATEGORI -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kategori Permintaan</label>
+          <div class="nt-pill-grid" id="ntCategoryPills">
+            <button type="button" data-val="Dukungan TI" class="nt-pill is-active">
+              <i data-lucide="monitor" class="w-3.5 h-3.5"></i><span>Dukungan TI</span>
+            </button>
+            <button type="button" data-val="Keuangan" class="nt-pill">
+              <i data-lucide="wallet" class="w-3.5 h-3.5"></i><span>Keuangan</span>
+            </button>
+            <button type="button" data-val="Fasilitas" class="nt-pill">
+              <i data-lucide="building-2" class="w-3.5 h-3.5"></i><span>Fasilitas</span>
+            </button>
+            <button type="button" data-val="SDM" class="nt-pill">
+              <i data-lucide="users" class="w-3.5 h-3.5"></i><span>SDM</span>
+            </button>
+          </div>
+          <select id="ntCategory" class="hidden">
+            <option value="Dukungan TI">Dukungan TI</option>
+            <option value="Keuangan">Keuangan</option>
+            <option value="Fasilitas">Fasilitas</option>
+            <option value="SDM">SDM</option>
+          </select>
+        </div>
+
+        <!-- RINGKASAN -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Ringkasan Masalah</label>
+          <input type="text" id="ntTitle" required placeholder="Contoh: Gagal Akses Sistem"
+            class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+
+        <!-- DESKRIPSI -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Deskripsi</label>
+          <textarea id="ntSummary" rows="3" required placeholder="Jelaskan kendala secara singkat..."
+            class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+        </div>
+
+        <!-- PRIORITAS -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Prioritas</label>
+          <div class="nt-pill-grid nt-pill-grid-4" id="ntPriorityPills">
+            <button type="button" data-val="Rendah" class="nt-pill nt-pill-low">
+              <i data-lucide="info" class="w-3.5 h-3.5"></i><span>Rendah</span>
+            </button>
+            <button type="button" data-val="Sedang" class="nt-pill nt-pill-medium is-active">
+              <i data-lucide="wrench" class="w-3.5 h-3.5"></i><span>Sedang</span>
+            </button>
+            <button type="button" data-val="Tinggi" class="nt-pill nt-pill-high">
+              <i data-lucide="trending-up" class="w-3.5 h-3.5"></i><span>Tinggi</span>
+            </button>
+            <button type="button" data-val="Kritis" class="nt-pill nt-pill-critical">
+              <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i><span>Kritis</span>
+            </button>
+          </div>
+          <select id="ntPriority" class="hidden">
+            <option>Kritis</option>
+            <option>Tinggi</option>
+            <option selected>Sedang</option>
+            <option>Rendah</option>
+          </select>
+        </div>
+
+        <!-- LAMPIRAN -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Lampiran Foto <span class="text-slate-400 font-normal">(opsional)</span></label>
+          <input type="file" id="ntAttachment" accept="image/*" multiple class="hidden" onchange="tampilkanLampiranBaru()" />
+          <button type="button" onclick="document.getElementById('ntAttachment').click()"
+            class="w-full flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-600 text-xs font-semibold hover:bg-slate-100 transition">
+            <i data-lucide="paperclip" class="w-4 h-4"></i>
+            <span>Lampirkan Foto (bisa lebih dari satu)</span>
+          </button>
+          <div id="ntAttachmentList" class="mt-2 space-y-1.5"></div>
+        </div>
+
+        <!-- Tombol desktop -->
+      <div class="flex justify-end gap-2 pt-2 desktop-only">
+        <button type="button" onclick="tutupModalTiketBaru()" class="px-4 py-2 text-xs font-semibold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50">Batal</button>
+        <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800">Simpan Tiket</button>
+      </div>
+      <!-- Tombol mobile -->
+      <div class="mobile-only m-sheet-submit">
+        <button type="submit">Kirim Permintaan</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+  
+
+  <!-- MODAL FORM PENGGUNA -->
+  <div id="userFormModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="userFormTitle" class="text-lg font-bold text-slate-900">Tambah Pengguna</h3>
+        <button onclick="tutupFormPengguna()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="userForm" class="space-y-2.5 sm:space-y-3">
+        <input type="hidden" id="ufId" />
+        <div class="grid grid-cols-2 gap-2 sm:gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap</label>
+            <input type="text" id="ufNama" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">PIN (4–6 digit)</label>
+            <input type="text" id="ufPin" maxlength="6" required pattern="\d{4,6}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 sm:gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Peran Global</label>
+            <select id="ufPeranGlobal" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg">
+              <option value="pengguna">Pengguna</option>
+              <option value="agen">Agen TI</option>
+              <option value="manajer">Manajer TI</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Peran / Jabatan</label>
+            <input type="text" id="ufPeran" value="Staf" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 sm:gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Departemen</label>
+            <input type="text" id="ufDepartemen" value="Operasional" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Email</label>
+            <input type="email" id="ufEmail" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+          </div>
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <input type="checkbox" id="ufAktif" checked class="w-4 h-4" />
+          <label for="ufAktif" class="text-xs font-semibold text-slate-700">Akun Aktif</label>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="tutupFormPengguna()" class="px-4 py-2 text-xs font-semibold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800">Simpan Pengguna</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL ASSIGN -->
+<div id="assignModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+  <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="text-lg font-bold text-slate-900">Tugaskan ke Petugas TI</h3>
+      <button onclick="tutupModalAssign()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+    </div>
+    <p class="text-xs text-slate-500 mb-3">Pilih petugas yang akan menangani tiket ini. Status otomatis menjadi <strong>Sedang Diproses</strong>.</p>
+    <div id="assignAgentList" class="space-y-2 max-h-64 overflow-y-auto"></div>
+    <div class="flex justify-end gap-2 pt-4">
+      <button onclick="tutupModalAssign()" class="px-4 py-2 text-xs font-semibold text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-50">Batal</button>
+    </div>
+  </div>
+</div>
+
+  <!-- MENU USER -->
+  <div id="mUserBackdrop" class="m-user-backdrop" onclick="tutupMenuUser()"></div>
+
+  <div id="mUserMenu" class="m-user-menu" role="menu" aria-label="Menu pengguna">
+    <div class="m-user-menu-head">
+      <div class="m-user-menu-avatar" id="mUserMenuInitial">AU</div>
+      <div>
+        <div class="m-user-menu-name" id="mUserMenuName">Admin Utama</div>
+        <div class="m-user-menu-role" id="mUserMenuRole">Administrator</div>
+      </div>
+    </div>
+    <div class="m-user-menu-info">
+      <div class="m-user-menu-row"><span>Departemen</span><span id="mUserMenuDept">-</span></div>
+      <div class="m-user-menu-row"><span>Email</span><span id="mUserMenuEmail">-</span></div>
+      <div class="m-user-menu-row"><span>Peran</span><span id="mUserMenuPeranGlobal">-</span></div>
+    </div>
+    <div style="padding:0 6px 6px;">
+      <button type="button" class="m-user-menu-logout" onclick="logout()">
+        <i data-lucide="log-out"></i>
+        <span>Keluar</span>
+      </button>
+    </div>
+  </div>
+
+  <script src="./js/supabaseClient.js"></script>
+  <script src="./js/state.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/tickets.js"></script>
+  <script src="./js/ticket-detail.js"></script>
+  <script src="./js/ticket-actions.js"></script>
+  <script src="./js/dashboard.js"></script>
+  <script src="./js/admin.js"></script>
+  <script src="./js/user-form.js"></script>
+  <script src="./js/mobile.js"></script>
+  <script src="./js/ui.js"></script>
+</body>
+</html>

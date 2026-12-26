@@ -1,0 +1,21 @@
+@media (min-width: 1024px) {
+  body { padding-bottom: 0; }
+  #mobileNav, .m-fab { display: none !important; }
+  #desktopView { display: block; }
+  #mobileView { display: none !important; }
+}
+
+/* Panel admin desktop */
+#adminPanel { margin-bottom: 4px; }
+#adminPanelContent table { font-size: 12px; }
+
+#dUserInitial {
+  width: 36px; height: 36px; border-radius: 9999px;
+  background: #e0e7ff; color: #3730a3;
+  font-size: 12px; font-weight: 700; border: 1px solid #c7d2fe;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0; transition: background .15s;
+}
+#dUserInitial:hover { background: #c7d2fe; }
+
+header { position: relative; z-index: 1; }
